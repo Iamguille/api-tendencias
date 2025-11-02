@@ -1,0 +1,10 @@
+# Ignorar dependencias locales
+node_modules
+
+# Ignorar logs y archivos de entorno
+.git
+.env
+npm-debug.log
+
+# ¡NUEVO! Ignorar nuestra carpeta de base de datos persistente
+data/

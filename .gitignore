@@ -1,0 +1,10 @@
+# Dependencias
+/node_modules
+
+# Base de datos y datos persistentes
+/bot.db
+
+# Logs y Errores
+npm-debug.log
+*.log
+*.png

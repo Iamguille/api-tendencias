@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard del Bot</title>
+    <style>
+        :root {
+            --bg-grad-1: #3a7bd5; --bg-grad-2: #3a6073; --bg-grad-3: #1a2980;
+            --glass-bg: rgba(255, 255, 255, 0.1); --glass-border: rgba(255, 255, 255, 0.2);
+            --text-light: #f0f0f0; --text-dark: #e0e0e0;
+            --light-green: #2ecc71; --light-yellow: #f1c40f; --light-blue: #3498db;
+            --light-grey: #95a5a6; --light-red: #e74c3c;
+        }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes pulse { 0% { box-shadow: 0 0 5px var(--color); } 50% { box-shadow: 0 0 20px var(--color), 0 0 30px var(--color); } 100% { box-shadow: 0 0 5px var(--color); } }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text-light);
+            background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2), var(--bg-grad-3));
+            background-size: 400% 400%; animation: gradientBG 15s ease infinite;
+            min-height: 100vh; padding: 2rem;
+        }
+        main { max-width: 1400px; margin: auto; }
+        h1 { text-align: center; font-weight: 300; font-size: 2.5rem; margin-bottom: 2rem; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); }
+        h2 { font-weight: 400; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px; margin-top: 2.5rem; margin-bottom: 1.5rem; }
+        .card {
+            background: var(--glass-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border-radius: 16px; border: 1px solid var(--glass-border);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1); padding: 1.5rem;
+        }
+        .container-live { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; }
+        .container-admin { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1.5rem; }
+        .container-history { width: 100%; }
+        .card h3 { margin-top: 0; font-weight: 500; color: var(--text-light); }
+        .status-item { margin: 1rem 0; font-size: 1.1rem; display: flex; align-items: center; }
+        .status-item strong { color: var(--text-dark); font-weight: 500; margin-right: 0.5rem; }
+        .status-light { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 10px; flex-shrink: 0; }
+        .light-green { background: var(--light-green); --color: var(--light-green); animation: pulse 2s infinite; }
+        .light-blue { background: var(--light-blue); --color: var(--light-blue); animation: pulse 2s infinite; }
+        .light-yellow { background: var(--light-yellow); }
+        .light-grey { background: var(--light-grey); }
+        .config-card label { display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-dark); }
+        .config-card input[type="text"], .config-card input[type="password"] {
+            width: 100%; padding: 0.75rem; margin-bottom: 1rem; border: 1px solid var(--glass-border);
+            border-radius: 8px; background: rgba(0, 0, 0, 0.1);
+            color: var(--text-light); font-size: 1rem;
+        }
+        .config-card input::placeholder { color: #aaa; }
+        .btn {
+            background: var(--light-blue); color: white; padding: 0.75rem 1.5rem; border: none;
+            border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 500;
+            transition: background 0.2s ease;
+        }
+        .btn:hover { background: #4a90e2; }
+        .feedback { font-size: 0.9em; margin-top: 1rem; font-weight: 500;}
+        .feedback.success { color: var(--light-green); }
+        .feedback.error { color: var(--light-red); }
+        .search-bar { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
+        .search-bar input {
+            flex-grow: 1; padding: 0.75rem; border: 1px solid var(--glass-border);
+            border-radius: 8px; background: rgba(0, 0, 0, 0.1);
+            color: var(--text-light); font-size: 1rem;
+        }
+        .search-bar .btn-secondary { background: var(--light-grey); }
+        .search-bar .btn-secondary:hover { background: #aab5b8; }
+        #history-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        #history-table th, #history-table td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--glass-border); }
+        #history-table th { font-weight: 500; background: rgba(0, 0, 0, 0.1); color: var(--text-light); }
+        #history-table tr { background: transparent; transition: background 0.2s ease; }
+        #history-table tr:hover { background: rgba(0, 0, 0, 0.1); }
+        #history-table td .status-ok { color: var(--light-green); font-weight: 500; }
+        #history-table td .status-err { color: var(--light-red); font-weight: 500; }
+        #history-table td .msg { font-size: 0.9em; color: var(--text-dark); }
+    </style>
+</head>
+<body>
+
+    <main>
+        <h1>🤖 Panel de Control del Bot</h1>
+        
+        <h2>Estado en Vivo</h2>
+        <div class="container-live" id="dashboard-container">
+            <p style="text-align: center;">Conectando al servidor...</p>
+        </div>
+
+        <h2>Configuración de Usuarios</h2>
+        <div class="container-admin">
+            <div class="card config-card">
+                <h3>Heidy</h3>
+                <form id="form-heidy" class="config-form">
+                    <input type="hidden" name="username" value="heidy">
+                    
+                    <label for="heidy-user">Usuario (Email):</label>
+                    <input type="text" id="heidy-user" name="bot_user" placeholder="heidymolinas@hotmail.com" required>
+                    
+                    <label for="heidy-pass">Contraseña:</label>
+                    <input type="password" id="heidy-pass" name="bot_pass" placeholder="TuContraseña123*" required>
+                    
+                    <hr style="border: none; border-top: 1px solid var(--glass-border); margin: 1.5rem 0;">
+                    
+                    <label for="heidy-campana">Campaña por Defecto:</label>
+                    <input type="text" id="heidy-campana" name="default_campana" placeholder="Campaña 03-25">
+                    
+                    <label for="heidy-factura">Factura por Defecto:</label>
+                    <input type="text" id="heidy-factura" name="default_factura" placeholder="42144">
+                    
+                    <button type="submit" class="btn">Guardar Configuración de Heidy</button>
+                    <div class="feedback" id="feedback-heidy"></div>
+                </form>
+            </div>
+            
+            <div class="card config-card">
+                <h3>carolina</h3>
+                <form id="form-carolina" class="config-form">
+                    <input type="hidden" name="username" value="carolina">
+                    
+                    <label for="carolina-user">Usuario (Email):</label>
+                    <input type="text" id="carolina-user" name="bot_user" placeholder="usuario_de_carolina" required>
+                    
+                    <label for="carolina-pass">Contraseña:</label>
+                    <input type="password" id="carolina-pass" name="bot_pass" placeholder="SuContraseña123*" required>
+                    
+                    <hr style="border: none; border-top: 1px solid var(--glass-border); margin: 1.5rem 0;">
+
+                    <label for="carolina-campana">Campaña por Defecto:</label>
+                    <input type="text" id="carolina-campana" name="default_campana" placeholder="Campaña 03-25">
+                    
+                    <label for="carolina-factura">Factura por Defecto:</label>
+                    <input type="text" id="carolina-factura" name="default_factura" placeholder="42145">
+                    
+                    <button type="submit" class="btn">Guardar Configuración de carolina</button>
+                    <div class="feedback" id="feedback-carolina"></div>
+                </form>
+            </div>
+        </div>
+        
+        <h2>Historial de Pagos</h2>
+        <div class="card container-history">
+            <div class="search-bar">
+                <input type="text" id="search-input" placeholder="Buscar por Factura o Referencia...">
+                <button id="search-button" class="btn">Buscar</button>
+                <button id="clear-button" class="btn btn-secondary">Limpiar</button>
+            </div>
+            <div style="overflow-x: auto;">
+                <table id="history-table">
+                    <thead>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Fecha y Hora</th>
+                            <th>Factura</th>
+                            <th>Referencia</th>
+                            <th>Monto USD</th>
+                            <th>Estado</th>
+                            <th>Mensaje</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-body">
+                        <tr><td colspan="7" style="text-align: center;">Cargando historial...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const container = document.getElementById('dashboard-container');
+        const historyBody = document.getElementById('history-body');
+        const searchInput = document.getElementById('search-input');
+        const searchButton = document.getElementById('search-button');
+        const clearButton = document.getElementById('clear-button');
+        
+        const WS_URL = `ws://${window.location.host}`;
+        let ws;
+
+        function connect() {
+            ws = new WebSocket(WS_URL);
+            ws.onopen = () => {
+                console.log('Dashboard conectado al servidor por WebSocket.');
+                loadHistory(); 
+            };
+            ws.onmessage = (event) => {
+                const statusData = JSON.parse(event.data);
+                console.log('¡Nuevo estado recibido!', statusData);
+                updateDashboard(statusData);
+                if (!searchInput.value) {
+                    loadHistory();
+                }
+            };
+            ws.onclose = () => {
+                console.log('Conexión perdida. Reconectando en 3 segundos...');
+                container.innerHTML = `<p style="color: var(--light-red); text-align: center; font-weight: 500;">Conexión perdida. Reconectando...</p>`;
+                setTimeout(connect, 3000);
+            };
+            ws.onerror = (error) => {
+                console.error('Error de WebSocket:', error);
+                container.innerHTML = `<p style="color: var(--light-red); text-align: center; font-weight: 500;">Error de conexión. ¿Está el servidor corriendo?</p>`;
+            };
+        }
+
+        // --- Lógica del Panel (Estado en Vivo) ---
+        function updateDashboard(statusData) {
+            container.innerHTML = '';
+            for (const user in statusData) {
+                container.innerHTML += createStatusCard(user, statusData[user]);
+            }
+        }
+
+        function createStatusCard(user, data) {
+            let statusText, statusClass;
+
+            if (data.isBusy) {
+                statusText = "OCUPADO (Registrando...)";
+                statusClass = "light-blue";
+            } else if (data.isReady) {
+                statusText = "LISTO (Factura Seleccionada)";
+                statusClass = "light-green";
+            } else if (data.browser) {
+                statusText = "CONECTADO (Sin Factura)";
+                statusClass = "light-yellow";
+            } else {
+                statusText = "DESCONECTADO";
+                statusClass = "light-grey";
+            }
+            
+            return `
+                <div class="card">
+                    <h3>${user.charAt(0).toUpperCase() + user.slice(1)}</h3>
+                    <div class="status-item">
+                        <span class="status-light ${statusClass}"></span>
+                        <strong>Estado:</strong>
+                        <span>${statusText}</span>
+                    </div>
+                    <div classs="status-item">
+                        <strong>Factura Actual:</strong> ${data.facturaId || 'Ninguna'}
+                    </div>
+                    <div class="status-item">
+                        <strong>Campaña Actual:</strong> ${data.campaña || 'Ninguna'}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // --- Lógica del Panel (Historial) ---
+        async function loadHistory() {
+            const query = searchInput.value.trim();
+            historyBody.innerHTML = '<tr><td colspan="7" style="text-align: center;">Buscando...</td></tr>';
+
+            let url = '/api/admin/history';
+            if (query) {
+                url += `?search=${encodeURIComponent(query)}`;
+            }
+            
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('No se pudo cargar el historial');
+                
+                const history = await response.json();
+                historyBody.innerHTML = ''; 
+                
+                if (history.length === 0) {
+                    historyBody.innerHTML = '<tr><td colspan="7" style="text-align: center;">No se encontraron registros.</td></tr>';
+                    return;
+                }
+
+                history.forEach(log => {
+                    const statusClass = log.status === 'EXITO' ? 'status-ok' : 'status-err';
+                    const timestamp = new Date(log.timestamp).toLocaleString('es-VE');
+                    
+                    historyBody.innerHTML += `
+                        <tr>
+                            <td>${log.username}</td>
+                            <td>${timestamp}</td>
+                            <td>${log.facturaId}</td>
+                            <td>${log.referencia}</td>
+                            <td>${log.montoUSD || 'N/A'}</td>
+                            <td><span class="${statusClass}">${log.status}</span></td>
+                            <td class="msg">${log.mensaje}</td>
+                        </tr>
+                    `;
+                });
+            } catch(err) {
+                console.error(err);
+                historyBody.innerHTML = `<tr><td colspan="7" style="color: var(--light-red); text-align: center;">${err.message}</td></tr>`;
+            }
+        }
+        
+        // --- Lógica del Panel (Configuración - ¡ACTUALIZADO!) ---
+        async function handleFormSubmit(event) {
+            event.preventDefault(); 
+            const form = event.target;
+            const feedbackEl = form.querySelector('.feedback');
+            const data = new FormData(form);
+            const payload = Object.fromEntries(data.entries()); // Esto ahora incluye los nuevos campos
+
+            feedbackEl.textContent = 'Guardando...';
+            feedbackEl.className = 'feedback';
+            
+            try {
+                // Llamamos al nuevo endpoint unificado
+                const response = await fetch('/api/admin/config', { // <-- Endpoint actualizado
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.mensaje);
+                
+                feedbackEl.textContent = result.mensaje;
+                feedbackEl.className = 'feedback success';
+                
+                // No reseteamos el formulario para que el usuario vea lo que guardó
+                // form.reset(); 
+
+            } catch (err) {
+                feedbackEl.textContent = err.message;
+                feedbackEl.className = 'feedback error';
+            }
+        }
+
+        // --- INICIALIZACIÓN ---
+        connect();
+        
+        // ¡ACTUALIZADO! Se usa querySelectorAll para ambos formularios
+        document.querySelectorAll('.config-form').forEach(form => {
+            form.addEventListener('submit', handleFormSubmit);
+        });
+        
+        searchButton.addEventListener('click', loadHistory);
+        clearButton.addEventListener('click', () => {
+            searchInput.value = ''; 
+            loadHistory(); 
+        });
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                loadHistory();
+            }
+        });
+        
+    </script>
+</body>
+</html>
